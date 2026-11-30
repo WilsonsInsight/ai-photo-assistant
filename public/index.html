@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI 照片后期助手</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">AP</div>
+          <div>
+            <h1>AI 后期助手</h1>
+            <p>本地优先 · 不修改原图</p>
+          </div>
+        </div>
+        <nav class="views" id="views">
+          <button class="view active" data-view="all">全部照片 <span id="countAll">0</span></button>
+          <button class="view" data-view="uncolored">未调色 <span id="countUncolored">0</span></button>
+          <button class="view" data-view="colored">已调色 <span id="countColored">0</span></button>
+        </nav>
+        <div class="albums-section">
+          <div class="section-head">
+            <span>相册</span>
+            <button id="newAlbumBtn" class="mini">+ 新建</button>
+          </div>
+          <div id="albumList" class="album-list"></div>
+        </div>
+        <div class="sidebar-actions">
+          <button id="importBtn" class="primary">导入文件夹</button>
+          <button id="rescanBtn">检查原图</button>
+          <button id="settingsBtn">设置</button>
+        </div>
+        <div class="sidebar-note">
+          <p>本地评分完全离线。</p>
+          <p>AI 操作会发送小尺寸分析图，需自行配置 Provider。</p>
+          <p id="statusLine">正在加载…</p>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="toolbar">
+          <input id="searchInput" type="search" placeholder="搜索文件名或标签…" />
+          <div class="toolbar-row">
+            <select id="scoreKind" title="选择排序与筛选采用哪种分数">
+              <option value="effective">综合分（人工 &gt; AI &gt; 本地）</option>
+              <option value="ai">仅 AI 评分</option>
+              <option value="local">仅本地评分</option>
+            </select>
+            <select id="minScore" title="最低分筛选">
+              <option value="">不限分数</option>
+              <option value="5">≥ 5</option>
+              <option value="6">≥ 6</option>
+              <option value="7">≥ 7</option>
+              <option value="8">≥ 8</option>
+              <option value="9">≥ 9</option>
+            </select>
+            <select id="sort">
+              <option value="newest">最新导入</option>
+              <option value="score-desc">分数从高到低</option>
+              <option value="score-asc">分数从低到高</option>
+              <option value="name">文件名</option>
+            </select>
+          </div>
+          <div class="toolbar-actions">
+            <button id="selectAllBtn">全选结果</button>
+            <button id="addToAlbumBtn">加入相册</button>
+            <button id="batchLocal">本地评分</button>
+            <button id="batchAi">AI 评分</button>
+            <button id="batchTags">AI 标签</button>
+            <button id="exportBtn" class="primary">导出</button>
+          </div>
+        </header>
+
+        <div id="selectionBar" class="selection-bar hidden">
+          <span id="selectionText">已选 0 张</span>
+          <span id="albumSelectionActions" class="hidden">
+            <button id="removeFromAlbumBtn">从相册移除</button>
+          </span>
+          <button id="clearSelection">取消选择</button>
+        </div>
+
+        <section id="grid" class="grid" aria-live="polite"></section>
+        <div id="emptyState" class="empty-state hidden">
+          <h2 id="emptyTitle">照片库为空</h2>
+          <p id="emptyText">导入一个包含 JPEG / PNG / WebP / TIFF / RAW 的文件夹。原图不会被移动或修改。</p>
+          <button id="emptyImport" class="primary">选择文件夹</button>
+        </div>
+        <div class="grid-footer">
+          <span id="gridSummary"></span>
+          <button id="loadMore" class="hidden">加载更多</button>
+        </div>
+      </main>
+
+      <aside class="inspector">
+        <div id="inspectorEmpty" class="inspector-empty">
+          <h2>选择一张照片</h2>
+          <p>查看评分、标签、调色与裁切方案。</p>
+        </div>
+        <div id="inspectorBody" class="hidden"></div>
+      </aside>
+    </div>
+
+    <section id="jobPanel" class="job-panel hidden" aria-live="polite">
+      <header>
+        <strong id="jobTitle">任务</strong>
+        <button id="jobClose" class="icon" title="收起">×</button>
+      </header>
+      <div class="progress"><div id="jobProgressBar"></div></div>
+      <div id="jobStats" class="job-stats"></div>
+      <div id="jobErrors" class="job-errors"></div>
+      <footer>
+        <button id="jobCancel" class="danger">取消任务</button>
+        <button id="jobViewExport" class="hidden">查看导出结果</button>
+      </footer>
+    </section>
+
+    <dialog id="exportDialog" class="dialog wide">
+      <form method="dialog" class="dialog-head">
+        <h2>导出照片</h2>
+        <button class="icon" value="cancel" aria-label="关闭">×</button>
+      </form>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <label>导出方式
+            <select id="exportKind">
+              <option value="combined">AI 调色 + 裁切方案</option>
+              <option value="grading">按 AI 调色方案</option>
+              <option value="crop">按 AI 裁切方案</option>
+            </select>
+          </label>
+          <label>输出目录
+            <div class="input-row">
+              <input id="exportDir" type="text" placeholder="选择目录（仅写入授权目录）" />
+              <button type="button" id="pickExportDir">选择…</button>
+            </div>
+          </label>
+          <label>格式
+            <select id="exportFormat">
+              <option value="jpeg">JPEG（高质量 sRGB）</option>
+              <option value="png">PNG</option>
+              <option value="webp">WebP</option>
+            </select>
+          </label>
+          <label>质量 <input id="exportQuality" type="number" min="40" max="100" value="92" /></label>
+        </div>
+        <p class="hint">处理顺序：解码 → EXIF 方向校正 → 裁切 → 调色 → 编码。原图保持不变；重名自动追加序号。</p>
+        <p id="exportSelectionInfo" class="hint"></p>
+        <div id="exportResult" class="export-result"></div>
+      </div>
+      <div class="dialog-actions">
+        <button id="startExport" class="primary">开始导出</button>
+      </div>
+    </dialog>
+
+    <dialog id="settingsDialog" class="dialog wide">
+      <form method="dialog" class="dialog-head">
+        <h2>设置</h2>
+        <button class="icon" value="cancel" aria-label="关闭">×</button>
+      </form>
+      <div class="dialog-body settings-body">
+        <section>
+          <h3>本地评分阈值</h3>
+          <p class="hint">修改阈值后，缓存按阈值哈希失效，需要重新评分。分析图最长边统一缩放，避免不同分辨率导致清晰度指标失真。</p>
+          <div class="form-grid three" id="thresholdFields"></div>
+        </section>
+
+        <section>
+          <h3>AI Provider</h3>
+          <label>当前 Provider
+            <select id="activeProvider">
+              <option value="doubao">豆包桌面版（本机 CDP）</option>
+              <option value="opencode">OpenCode Go</option>
+            </select>
+          </label>
+          <div id="providerFields" class="provider-grid"></div>
+          <div class="form-grid three">
+            <label>最大重试次数（仅 OpenCode） <input id="maxRetries" type="number" min="0" max="3" /></label>
+            <label>图片并发 <input id="imageConcurrency" type="number" min="1" max="8" /></label>
+            <label>AI 并发 <input id="aiConcurrency" type="number" min="1" max="8" /></label>
+          </div>
+          <p class="hint">豆包通过 CDP 直接调用本机桌面版，不需要 API Key；会上传小尺寸分析图并使用当前登录账号。OpenCode Go 的 API Key 使用 Windows DPAPI（当前用户）加密保存，不回显、不写日志。</p>
+        </section>
+
+        <section>
+          <h3>导出默认值</h3>
+          <div class="form-grid three">
+            <label>格式
+              <select id="defaultFormat">
+                <option value="jpeg">JPEG</option>
+                <option value="png">PNG</option>
+                <option value="webp">WebP</option>
+              </select>
+            </label>
+            <label>质量 <input id="defaultQuality" type="number" min="40" max="100" /></label>
+            <label>默认目录
+              <div class="input-row">
+                <input id="defaultExportDir" type="text" />
+                <button type="button" id="pickDefaultExportDir">选择…</button>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h3>Lightroom</h3>
+          <p class="hint">首次使用必须选择版本和预设目录，不猜测系统路径。写入后会回读校验，但不会声称“已导入 Lightroom”。已在 Lightroom Classic 15.0 实机验证 XMP 导入和应用；其他版本需自行确认。</p>
+          <div class="form-grid">
+            <label>Lightroom 版本
+              <input id="lightroomVersion" type="text" list="lightroomVersions" placeholder="例如 Lightroom Classic 15.0" />
+              <datalist id="lightroomVersions">
+                <option value="Lightroom Classic 13"></option>
+                <option value="Lightroom Classic 14"></option>
+                <option value="Lightroom Classic 15"></option>
+                <option value="Lightroom (cloud)"></option>
+              </datalist>
+            </label>
+            <label>预设目录
+              <div class="input-row">
+                <input id="lightroomDir" type="text" />
+                <button type="button" id="pickLightroomDir">选择…</button>
+              </div>
+            </label>
+          </div>
+          <p class="hint">实测环境为 Lightroom Classic 15.0。写入预设目录后，若 Lightroom 正在运行，请重启或刷新预设面板。软件内渲染与 Lightroom 不承诺像素一致。</p>
+        </section>
+        <p id="settingsStatus" class="hint"></p>
+      </div>
+      <div class="dialog-actions">
+        <button id="saveSettings" class="primary">保存设置</button>
+      </div>
+    </dialog>
+
+    <dialog id="confirmDialog" class="dialog">
+      <form method="dialog" class="dialog-head">
+        <h2 id="confirmTitle">确认</h2>
+        <button class="icon" value="cancel" aria-label="关闭">×</button>
+      </form>
+      <div class="dialog-body" id="confirmBody"></div>
+      <div class="dialog-actions">
+        <button id="confirmCancel" value="cancel">取消</button>
+        <button id="confirmOk" class="primary">确认</button>
+      </div>
+    </dialog>
+
+    <dialog id="viewerDialog" class="viewer-dialog">
+      <header class="viewer-head">
+        <div>
+          <h2 id="viewerTitle">查看照片</h2>
+          <p id="viewerMeta" class="hint"></p>
+        </div>
+        <button id="viewerClose" class="icon" aria-label="关闭">×</button>
+      </header>
+      <div class="viewer-stage" id="viewerStage">
+        <img id="viewerImg" alt="" />
+        <div id="viewerLoading" class="viewer-loading hidden">正在渲染大图…</div>
+      </div>
+      <footer class="viewer-actions">
+        <button id="viewerPrev" title="上一张">← 上一张</button>
+        <div class="viewer-modes">
+          <button data-viewer-mode="base">相机外观</button>
+          <button data-viewer-mode="adjusted">调色后</button>
+          <button data-viewer-mode="crop">裁切 + 调色</button>
+        </div>
+        <button id="viewerNext" title="下一张">下一张 →</button>
+        <button id="viewerZoom" title="切换 100% 像素查看">100% 查看</button>
+        <span id="viewerNote" class="hint"></span>
+      </footer>
+    </dialog>
+
+    <dialog id="albumDialog" class="dialog">
+      <form method="dialog" class="dialog-head">
+        <h2 id="albumDialogTitle">加入相册</h2>
+        <button class="icon" value="cancel" aria-label="关闭">×</button>
+      </form>
+      <div class="dialog-body">
+        <label>已有相册
+          <select id="albumSelect"></select>
+        </label>
+        <p class="hint">或新建一个相册：</p>
+        <label>新相册名称
+          <input id="newAlbumNameInput" type="text" maxlength="60" placeholder="例如：2026 秋日选片" />
+        </label>
+        <p id="albumDialogInfo" class="hint"></p>
+      </div>
+      <div class="dialog-actions">
+        <button id="albumDialogCancel" value="cancel">取消</button>
+        <button id="albumDialogOk" class="primary">加入</button>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

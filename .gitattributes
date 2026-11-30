@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+*.CRW binary
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.db binary
+
+package-lock.json text eol=lf

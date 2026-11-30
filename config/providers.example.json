@@ -1,0 +1,22 @@
+{
+  "activeProvider": "doubao",
+  "providers": {
+    "opencode": {
+      "baseUrl": "https://opencode.ai/inference/go",
+      "model": "claude-haiku-5-5",
+      "timeoutMs": 90000,
+      "concurrency": 2,
+      "sessionId": "ai-photo-assistant-local"
+    },
+    "doubao": {
+      "baseUrl": "",
+      "model": "豆包桌面版",
+      "timeoutMs": 180000,
+      "concurrency": 1,
+      "exePath": "D:\\Doubao\\app\\Doubao.exe",
+      "cdpPort": 9333,
+      "autoRestart": true
+    }
+  },
+  "maxRetries": 2
+}

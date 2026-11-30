@@ -1,0 +1,51 @@
+{
+  "localScore": {
+    "blurVarianceMin": 95,
+    "edgeDensityMin": 0.012,
+    "highlightClipMax": 0.03,
+    "shadowClipMax": 0.03,
+    "severeHighlightClipMax": 0.1,
+    "severeShadowClipMax": 0.1,
+    "meanLumaMin": 0.18,
+    "meanLumaMax": 0.82,
+    "contrastMin": 0.1,
+    "colorCastMax": 0.12,
+    "entropyMin": 3,
+    "analysisMaxEdge": 1024
+  },
+  "ai": {
+    "activeProvider": "doubao",
+    "providers": {
+      "opencode": {
+        "baseUrl": "https://opencode.ai/inference/go",
+        "model": "claude-haiku-5-5",
+        "timeoutMs": 90000,
+        "concurrency": 2,
+        "sessionId": "ai-photo-assistant-local"
+      },
+      "doubao": {
+        "baseUrl": "",
+        "model": "豆包桌面版",
+        "timeoutMs": 180000,
+        "concurrency": 1,
+        "exePath": "D:\\Doubao\\app\\Doubao.exe",
+        "cdpPort": 9333,
+        "autoRestart": true
+      }
+    },
+    "maxRetries": 2
+  },
+  "export": {
+    "format": "jpeg",
+    "quality": 92,
+    "defaultDir": ""
+  },
+  "lightroom": {
+    "version": "",
+    "presetDir": ""
+  },
+  "tasks": {
+    "imageConcurrency": 2,
+    "aiConcurrency": 2
+  }
+}

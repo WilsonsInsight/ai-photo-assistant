@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+release/
+public/app.js
+public/app.js.map
+build/icon.png
+build/icon.ico
+*.tsbuildinfo
+
+# Local data and secrets
+data/
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Test and packaging scratch
+coverage/
+exports-e2e/
+lightroom-e2e/
+test-fixtures/
+tools/nsis/
+tools/nsis-resources/
+tmp-*
+*.tmp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Release binaries
+*.exe

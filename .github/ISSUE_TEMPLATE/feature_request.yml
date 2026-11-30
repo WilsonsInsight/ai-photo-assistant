@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest a focused improvement for AI Photo Assistant 1.0
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        1.0 is a source snapshot. Please describe the user problem first, then the proposed change.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What workflow is difficult or missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Keep it scoped; describe behavior, not implementation only.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Import / library
+        - Camera appearance
+        - Scoring
+        - AI provider
+        - Grading / crop
+        - Export / Lightroom
+        - Albums / UI
+        - Developer experience
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and discussions.
+          required: true
+        - label: This does not require bundling Adobe DCP or other non-redistributable assets.
+          required: true
