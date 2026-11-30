@@ -42,7 +42,7 @@
   "dependencies": {
     "better-sqlite3": "^13.2.0",
     "express": "^5.3.0",
-    "flashraw": "0.4.0",
+    "flashraw": "0.5.3",
     "sharp": "^0.35.5",
     "zod": "^4.6.7"
   },
